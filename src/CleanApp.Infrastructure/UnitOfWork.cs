@@ -11,7 +11,7 @@ namespace CleanApp.Infrastructure
     {
         private readonly TContext _context;
         private bool _disposed;
-        private IDbContextTransaction _transaction;
+        private IDbContextTransaction? _transaction;
 
         public UnitOfWork(TContext context)
         {
@@ -29,9 +29,9 @@ namespace CleanApp.Infrastructure
             return _context.Set<T>().AsNoTracking();
         }
 
-        public async Task<T> FindByIdAsync<T>(object id) where T : class
+        public async Task<TEntity?> FindByIdAsync<TEntity>(object id) where TEntity : class
         {
-            return await _context.Set<T>().FindAsync(id);
+            return await _context.Set<TEntity>().FindAsync(id);
         }
 
         public void AddEntity<T>(T entity) where T : class
@@ -44,21 +44,18 @@ namespace CleanApp.Infrastructure
             _context.Set<T>().Update(entity);
         }
 
-        void IUnitOfWork<TContext>.RemoveEntity<T>(T entity) where T : class
+        void IUnitOfWork<TContext>.RemoveEntity<TEntity>(TEntity entity) where TEntity : class
         {
             if (entity is BaseEntity baseEntity)
                 RemoveEntity(baseEntity);
             else
-                _context.Set<T>().Remove(entity);
+                _context.Set<TEntity>().Remove(entity);
         }
 
         private void RemoveEntity(BaseEntity entity)
         {
-            if (entity != null)
-            {
-                entity.IsDeleted = true;
-                _context.Update(entity);
-            }
+            entity.IsDeleted = true;
+            _context.Update(entity);
         }
 
         public async Task<bool> CommitAsync()

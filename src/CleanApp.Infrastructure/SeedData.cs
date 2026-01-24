@@ -6,15 +6,18 @@ namespace CleanApp.Infrastructure
 {
     public class SeedData
     {
-        public static async Task Initialize(IServiceProvider serviceProvider)
+        public static async Task Initialize(IServiceProvider serviceProvider, SeedDataOptions? options = null)
         {
+            options ??= new SeedDataOptions();
+            if (!options.Enabled)
+                return;
 
-            var userManager = serviceProvider.GetService<UserManager<AppUser>>();
+            var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            string roleName = "Admin";
-            string email = "admin@clean.app";
-            string password = "place_your_password_here";
+            var roleName = options.RoleName;
+            var email = options.AdminEmail;
+            var password = options.AdminPassword;
 
             if (!await roleManager.RoleExistsAsync(roleName))
             {

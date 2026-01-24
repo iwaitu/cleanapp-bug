@@ -55,15 +55,20 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
+        var tokenSection = builder.Configuration.GetRequiredSection("Token");
+        var issuer = tokenSection.GetValue<string>("Issuer") ?? throw new InvalidOperationException("Missing configuration: Token:Issuer");
+        var audience = tokenSection.GetValue<string>("Audience") ?? throw new InvalidOperationException("Missing configuration: Token:Audience");
+        var secretKey = tokenSection.GetValue<string>("SecretKey") ?? throw new InvalidOperationException("Missing configuration: Token:SecretKey");
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Token:Issuer"].ToString(),
-            ValidAudience = builder.Configuration["Token:Audience"].ToString(),
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Token:SecretKey"].ToString()))
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
         };
     });
 
@@ -80,9 +85,12 @@ builder.Services.AddSingleton<IMongoFileService>(sp => {
 #endregion
 
 #region ×¢Èë redis
+var redisEndPoints = builder.Configuration["Redis:EndPoints"]
+    ?? throw new InvalidOperationException("Missing configuration: Redis:EndPoints");
+
 var redisOptions = new ConfigurationOptions
 {
-    EndPoints = { builder.Configuration["Redis:EndPoints"] },
+    EndPoints = { redisEndPoints },
     Password = builder.Configuration["Redis:Password"],
     AbortOnConnectFail = false,
     ConnectTimeout = 15000,
@@ -139,7 +147,8 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     var services = scope.ServiceProvider;
-    await SeedData.Initialize(services);
+    var seedOptions = builder.Configuration.GetSection("SeedData").Get<SeedDataOptions>();
+    await SeedData.Initialize(services, seedOptions);
 }
 // Configure the HTTP request pipeline.
 app.MapOpenApi();

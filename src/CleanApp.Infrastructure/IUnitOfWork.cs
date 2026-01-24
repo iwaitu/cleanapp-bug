@@ -5,16 +5,15 @@ using System.Text;
 
 namespace CleanApp.Infrastructure
 {
-    public interface IUnitOfWork<T> : IDisposable where T : DbContext
+    public interface IUnitOfWork<TContext> : IDisposable where TContext : DbContext
     {
         void BeginTransaction();
-        void AddEntity<T>(T entity) where T : class;
+        void AddEntity<TEntity>(TEntity entity) where TEntity : class;
         Task<bool> CommitAsync();
-        void Dispose();
-        Task<T> FindByIdAsync<T>(object id) where T : class;
-        IQueryable<T> GetRepository<T>() where T : class;
-        void RemoveEntity<T>(T entity) where T : class;
+        Task<TEntity?> FindByIdAsync<TEntity>(object id) where TEntity : class;
+        IQueryable<TEntity> GetRepository<TEntity>() where TEntity : class;
+        void RemoveEntity<TEntity>(TEntity entity) where TEntity : class;
         void Rollback();
-        void UpdateEntity<T>(T entity) where T : class;
+        void UpdateEntity<TEntity>(TEntity entity) where TEntity : class;
     }
 }
