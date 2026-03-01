@@ -4,11 +4,11 @@
 
 集成能力：
 
-- PostgreSQL + Entity Framework Core + Identity
+- SQLite + Entity Framework Core + Identity
 - JWT 认证与角色授权（Admin 种子用户可通过配置设置）
 - Swagger / OpenAPI
 - Redis 缓存（StackExchange.Redis）
-- MongoDB GridFS（文件二进制存 Mongo，`AppFile` 元数据存 PostgreSQL）
+- MongoDB GridFS（文件二进制存 Mongo，`AppFile` 元数据存 SQLite）
 
 适合直接作为 GitHub Template 或作为内部脚手架起点。
 
@@ -45,7 +45,7 @@ test/
 ## 运行依赖
 
 - .NET 10 SDK
-- PostgreSQL
+- SQLite
 - Redis
 - MongoDB（用于 GridFS 文件存储）
 
@@ -57,7 +57,7 @@ test/
 
 你至少需要配置：
 
-- `ConnectionStrings:DefaultConnection`（PostgreSQL）
+- `ConnectionStrings:DefaultConnection`（SQLite）
 - `Token:*`（JWT：Issuer/Audience/SecretKey）
 - `Redis:*`
 - `MongoDB:*`
@@ -67,7 +67,7 @@ test/
 ```jsonc
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=CleanAppData;Username=postgres;Password=your_password"
+    "DefaultConnection": "Data Source=CleanAppData.db"
   },
   "Token": {
     "SecretKey": "your_long_secret_key_here",
@@ -145,14 +145,14 @@ dotnet ef database update \
 ## 文件存储设计
 
 - 文件二进制：由 `MongoFileService` 写入 MongoDB GridFS。
-- 文件元数据：`AppFile` 存储在 PostgreSQL（通过 `IUnitOfWork<AppDbContext>` 持久化）。
+- 文件元数据：`AppFile` 存储在 SQLite（通过 `IUnitOfWork<AppDbContext>` 持久化）。
 
 通常流程：
 
 - 上传：先写 Mongo（返回文件 Id）→ 再写 `AppFile` 元数据（`Id` 对应 Mongo 文件 Id）。
 - 下载：根据 `Id` 从 Mongo GridFS 读取流。
-- 列表：从 PostgreSQL 分页查询 `AppFile`（返回 `PageOf<AppFile>`）。
-- 删除：删除 Mongo 文件，并软删除 PostgreSQL 元数据（`IsDeleted = true`）。
+- 列表：从 SQLite 分页查询 `AppFile`（返回 `PageOf<AppFile>`）。
+- 删除：删除 Mongo 文件，并软删除 SQLite 元数据（`IsDeleted = true`）。
 
 ---
 

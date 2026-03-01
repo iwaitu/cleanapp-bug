@@ -29,7 +29,7 @@ builder.AddServiceDefaults();
 #region Database Context and Identity Configuration
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString, b =>
+    options.UseSqlite(connectionString, b =>
     {
         b.MigrationsAssembly("CleanApp.Infrastructure");
         b.CommandTimeout(30);
